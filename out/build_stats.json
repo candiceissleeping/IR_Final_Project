@@ -1,0 +1,35 @@
+{
+ "news_with_tw_tag": 32900,
+ "dictionary_companies": 2112,
+ "dictionary_aliases": 2271,
+ "title_no_company_name": 6360,
+ "title_multi_or_untagged": 4349,
+ "single_stock_headlines": 22191,
+ "stocks_with_prices": 1640,
+ "no_price_series": 243,
+ "ret_same_outliers_dropped": 60,
+ "ret_react_outliers_dropped": 86,
+ "template_headlines": 8087,
+ "ipo_headlines": 311,
+ "market_report_headlines": 519,
+ "after_exclusions": 13274,
+ "usable_same": 20183,
+ "usable_same_nontemplate": 11861,
+ "by_year_same_nontemplate": {
+  "2024": 5692,
+  "2025": 6169
+ },
+ "by_year_react_nontemplate": {
+  "2024": 6263,
+  "2025": 6726
+ },
+ "usable_react": 21760,
+ "by_year_same": {
+  "2024": 9128,
+  "2025": 11055
+ },
+ "by_year_react": {
+  "2024": 9864,
+  "2025": 11896
+ }
+}

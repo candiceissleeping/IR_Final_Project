@@ -1,0 +1,11 @@
+# 原始資料與含逐則標題的結果檔（不轉載）
+data/
+out/dataset.csv
+out/all_titles.csv
+out/ki_headlines_2025.csv
+out/retrieval_examples_*.csv
+out/*.npz
+
+__pycache__/
+*.pyc
+.DS_Store
