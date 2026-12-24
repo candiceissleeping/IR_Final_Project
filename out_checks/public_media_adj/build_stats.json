@@ -1,0 +1,58 @@
+{
+ "media": "全部（不含 Yahoo）",
+ "align": "adj",
+ "coarse_titles": 58129,
+ "bom_titles_added": 166,
+ "after_drop_yahoo": 55437,
+ "single_stock_headlines": 49594,
+ "warrant_or_same_day_duplicates": 2450,
+ "extra_price_stocks": 307,
+ "emerging_price_rows_dropped": 31332,
+ "stocks_with_prices": 1666,
+ "trading_day_titles_without_price": 737,
+ "ret_same_outliers_dropped": 90,
+ "is_template": 0,
+ "is_ipo": 834,
+ "is_market": 4378,
+ "usable_same_nontemplate": 38445,
+ "by_year": {
+  "2024": 19016,
+  "2025": 19429
+ },
+ "by_media_year": {
+  "ETtoday": {
+   "2024": 1265,
+   "2025": 1314
+  },
+  "NOWnews": {
+   "2024": 991,
+   "2025": 131
+  },
+  "中央社": {
+   "2024": 1099,
+   "2025": 707
+  },
+  "中時": {
+   "2024": 2569,
+   "2025": 190
+  },
+  "工商時報": {
+   "2024": 2041
+  },
+  "聯合新聞網": {
+   "2024": 6981,
+   "2025": 11069
+  },
+  "自由時報": {
+   "2024": 1116,
+   "2025": 4539
+  },
+  "鉅亨網": {
+   "2024": 2954,
+   "2025": 1479
+  }
+ },
+ "acer_aopen_usable": 140,
+ "stocks": 1418,
+ "multi_stock_titles_for_text": 7511
+}

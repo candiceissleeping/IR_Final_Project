@@ -29,7 +29,8 @@ stats: dict = {}
 rows = []
 with open(DATA / "hk_news.tsv", encoding="utf-8") as f:
     for line in f:
-        p = line.rstrip("\n").split("\t")
+        # 鉅亨網的「宏碁」「建碁」標註名稱前有看不見的 BOM（\ufeff），不去掉會比對不到標題
+        p = line.replace("\ufeff", "").rstrip("\n").split("\t")
         if len(p) < 7:
             continue
         mk = [tuple(x.split(":")) for x in p[5].split("|") if x]

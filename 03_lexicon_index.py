@@ -178,7 +178,10 @@ def group_table(col: str, data: pd.DataFrame, min_n: int = 30) -> pd.DataFrame:
 
 k25["month"] = (k25["date"] // 100).astype(str)
 k25s = k25[k25["s_pct"].abs() >= 3].copy()   # 強烈用語（|s| >= 3%）
-for col in ("column", "industry", "session", "mkt", "month", "s_term", "cat"):
+group_cols = ["column", "industry", "session", "mkt", "month", "s_term", "cat"]
+if "media" in k25:   # 多家媒體版（01b）才有；放最後，不影響初始版本的 bootstrap 亂數順序
+    group_cols.append("media")
+for col in group_cols:
     group_table(col, k25).to_csv(OUT / f"ki_by_{col}.csv", index=False)
     group_table(col, k25s, min_n=25).to_csv(OUT / f"ki_strong_by_{col}.csv", index=False)
 lo, hi = boot_ci(k25s["KI_dir"].to_numpy())
