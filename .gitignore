@@ -18,3 +18,4 @@ out_*/**/retrieval_examples_*.csv
 out_*/**/*.npz
 multi-media-handoff/
 out_checks/other_media/
+data_prep/work/

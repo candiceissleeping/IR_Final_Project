@@ -18,6 +18,8 @@
 | `prices.csv.gz`、`otc_extra.csv` | 上市櫃股價 |
 | `finmind_stock_info.json`、`ratio.json` | 股票清單與類股；公司名稱是否為日常用語的比例 |
 
+其他媒體的標題和股價是怎麼從公開來源產生的，見 [data_prep/README.md](../data_prep/README.md)。
+
 沒有 zip 時，可以用 `00_collect_browser.js` 蒐集鉅亨網的部分（在 news.cnyes.com 的瀏覽器 Console 執行），把產生的 `hk_news.tsv`、`hk_prices.csv` 放進 `data/`。蒐集前請自行確認網站的使用條款，重新蒐集的結果可能略有出入。
 
 ## 2. 安裝套件
