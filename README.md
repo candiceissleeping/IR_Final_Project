@@ -71,7 +71,7 @@
 | `02_retrieval.py` | 相似標題檢索實驗（`same`＝發布當日對齊；`react`＝提案原規則） |
 | `03_lexicon_index.py` | 對照表、樣本外驗證、殺人指數、時間方向檢驗、檢索子集分析 |
 | `04_figures.py`、`05_compare_media.py` | 畫圖、比較初始版本與最新版本 |
-| `data_prep/` | 從公開來源產生其他媒體的標題和股價，一般重跑用不到 |
+| `data_prep/` | 從公開來源重做資料 zip，並和 zip 比較；一般重跑用不到 |
 | `hk_utils.py`、`pat.py` | 遮蔽、斷詞、評估指標；PAT-tree 式關鍵詞擷取 |
 | `literature_review.md` | 文獻探討與參考文獻 |
 
