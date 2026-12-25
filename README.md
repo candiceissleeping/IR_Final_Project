@@ -121,6 +121,7 @@
 | `02b_embed_pretrained.py` | 選用：用預訓練模型算句向量，讓 `02` 多比較一個模型。**還沒有人執行過** |
 | `03_lexicon_index.py` | 對照表、樣本外驗證、殺人指數與對照組、檢索和各種猜法的比較 |
 | `04_figures.py`、`05_compare_media.py` | 畫圖、比較各組結果 |
+| `data_prep/` | 從公開來源重做資料 zip，並和 zip 比較；一般重跑用不到 |
 | `hk_utils.py`、`pat.py` | 載入資料、遮蔽、斷詞、評估指標；PAT-tree 式關鍵詞擷取 |
 | `literature_review.md` | 文獻探討與參考文獻 |
 

@@ -6,7 +6,7 @@
   tw_single_stock_titles_2024_2025.csv  粗篩後的單一個股標題（網站名稱已去除）
   news_titles/*.parquet                 全部標題；用來補宏碁、建碁，以及多檔個股標題的文字
   prices.csv.gz                         股號,日期,開,高,低,收,參考價,來源
-  otc_extra.csv                         補抓的股價（fetch_otc_finmind.py 的輸出，無表頭；可省略）
+  otc_extra.csv                         補抓的股價（data_prep/fetch_otc_finmind.py 的輸出，無表頭；可省略）
   finmind_stock_info.json, ratio.json
 輸出（HK_OUT）：dataset.csv、all_titles.csv、build_stats.json
 
@@ -50,7 +50,8 @@ HOST2MEDIA = {
     "www.chinatimes.com": "中時", "wantrich.chinatimes.com": "中時", "www.nownews.com": "NOWnews",
     "www.ctee.com.tw": "工商時報", "tw.news.yahoo.com": "Yahoo",
 }
-# 粗篩的用語條件。原始程式沒有留下，由資料反推：在這些網站上與粗篩結果的召回率 99.8%、精確率 99.7%
+# 補宏碁、建碁和多檔個股標題時用的用語條件。當時由資料反推，和 data_prep/filter_titles.py 的原始條件
+# 幾乎相同（宏碁、建碁的 1,015 則標題中只有 5 則判斷不同），為了讓結果可重現而保留
 FIN = re.compile("股|營收|外資|漲|跌|EPS|獲利|訂單|目標價|法人|毛利|財報|飆")
 
 # ------------------------------------------------------------------ 公司名稱詞典
