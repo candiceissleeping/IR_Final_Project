@@ -20,7 +20,8 @@ for f in font_manager.findSystemFonts():
     if "NotoSansCJK" in f:
         font_manager.fontManager.addfont(f)
 plt.rcParams.update({
-    "font.family": ["Noto Sans CJK TC", "Noto Sans CJK JP", "DejaVu Sans"],
+    "font.family": [f for f in ("Noto Sans CJK TC", "Noto Sans CJK JP", "Microsoft JhengHei", "DejaVu Sans")
+                    if f in {x.name for x in font_manager.fontManager.ttflist}],
     "font.size": 20, "axes.unicode_minus": False,
     "axes.spines.top": False, "axes.spines.right": False,
     "axes.edgecolor": "#8A8F94", "axes.labelcolor": "#4A5560", "xtick.color": "#4A5560", "ytick.color": "#1F2A33",
@@ -43,7 +44,9 @@ def save(name: str):
 lex = pd.read_csv(OUT / "lexicon.csv").sort_values("strength_pct")
 # 被更長詞組完全包含且強度相同者不重複畫（如「價漲」之於「股價漲」）
 show = lex[~lex["term"].isin(["漲停創", "價漲", "站上所有均線", "月新高", "新高價", "量衝"])]
-f, ax = fig(735, 600)
+if len(show) > 40:   # 多家媒體版選出的用語太多，只畫 2024 年最常見的漲向 19 個、跌向 8 個
+    show = pd.concat([g.nlargest(n, "n_2024") for g, n in ((show[show["strength_pct"] > 0], 19), (show[show["strength_pct"] < 0], 8))]).sort_values("strength_pct")
+f, ax = fig(735, 600 if len(show) < 27 else 760)
 y = np.arange(len(show))
 col = [UP if v > 0 else DOWN for v in show["strength_pct"]]
 ax.barh(y, show["strength_pct"], color=col, height=0.66)
@@ -121,33 +124,39 @@ save("fig_k")
 
 # ------------------------------------------------------------------ F5 時間方向檢驗
 td = pd.read_csv(OUT / "time_direction.csv")
-d = td[td["direction"] == "漲向用語"].set_index("session").reindex(["盤前", "盤中", "盤後"])
-f, ax = fig(840, 580)
-x = np.arange(3)
-w = 0.26
-for i, (colname, lab, c) in enumerate((("prev_med", "前一交易日", "#B9C0C7"), ("same_med", "發布當日", UP), ("next_med", "次一交易日", "#6F7780"))):
-    ax.bar(x + (i - 1) * w, d[colname], width=w * 0.92, color=c, label=lab)
-    for xi, vv in zip(x + (i - 1) * w, d[colname]):
-        ax.text(xi, vv + 0.15, f"{vv:.1f}", ha="center", va="bottom", fontsize=20, color=INK)
-ax.set_xticks(x, [f"{s}發布\n(n={int(n)})" for s, n in zip(d.index, d["n"])], fontsize=20)
-ax.set_ylabel("漲跌幅中位數（%）", fontsize=20)
-ax.legend(frameon=False, fontsize=20, loc="upper right")
-ax.grid(axis="x", visible=False)
-ax.tick_params(axis="y", labelsize=20)
-ax.set_ylim(0, max(d[["prev_med", "same_med", "next_med"]].max()) * 1.18)
-plt.subplots_adjust(left=0.12, right=0.98, top=0.97, bottom=0.2)
-save("fig_time")
+HAS_TIME = td["session"].isin(["盤中", "盤後"]).any()   # 多家媒體版（01b）沒有發布時刻，略過時段圖
+if HAS_TIME:
+    d = td[td["direction"] == "漲向用語"].set_index("session").reindex(["盤前", "盤中", "盤後"])
+    f, ax = fig(840, 580)
+    x = np.arange(3)
+    w = 0.26
+    for i, (colname, lab, c) in enumerate((("prev_med", "前一交易日", "#B9C0C7"), ("same_med", "發布當日", UP), ("next_med", "次一交易日", "#6F7780"))):
+        ax.bar(x + (i - 1) * w, d[colname], width=w * 0.92, color=c, label=lab)
+        for xi, vv in zip(x + (i - 1) * w, d[colname]):
+            ax.text(xi, vv + 0.15, f"{vv:.1f}", ha="center", va="bottom", fontsize=20, color=INK)
+    ax.set_xticks(x, [f"{s}發布\n(n={int(n)})" for s, n in zip(d.index, d["n"])], fontsize=20)
+    ax.set_ylabel("漲跌幅中位數（%）", fontsize=20)
+    ax.legend(frameon=False, fontsize=20, loc="upper right")
+    ax.grid(axis="x", visible=False)
+    ax.tick_params(axis="y", labelsize=20)
+    ax.set_ylim(0, max(d[["prev_med", "same_med", "next_med"]].max()) * 1.18)
+    plt.subplots_adjust(left=0.12, right=0.98, top=0.97, bottom=0.2)
+    save("fig_time")
 
 # ------------------------------------------------------------------ F6 殺人指數：依欄目／發布時段、類股（強烈用語）
 gc = pd.read_csv(OUT / "ki_strong_by_column.csv")
 gc["group"] = gc["group"].replace({"（無）": "一般新聞（無欄目）", "焦點股": "〈焦點股〉欄目"})
 gs = pd.read_csv(OUT / "ki_strong_by_session.csv")
 gs["group"] = gs["group"] + "發布"
-left = pd.concat([gs.sort_values("KI_dir_mean"), gc.sort_values("KI_dir_mean")])
+if HAS_TIME:
+    left, left_title = pd.concat([gs.sort_values("KI_dir_mean"), gc.sort_values("KI_dir_mean")]), "依發布時段與欄目"
+else:
+    gm = pd.read_csv(OUT / "ki_strong_by_media.csv")
+    left, left_title = pd.concat([gm.sort_values("KI_dir_mean"), gc.sort_values("KI_dir_mean")]), "依媒體與欄目"
 right = pd.read_csv(OUT / "ki_strong_by_industry.csv").sort_values("KI_dir_mean")
 right = right[right["group"] != "（無）"]
-f, axes = plt.subplots(1, 2, figsize=(1196 / 72, 460 / 72))
-for ax, g, title in zip(axes, (left, right), ("依發布時段與欄目", "依類股")):
+f, axes = plt.subplots(1, 2, figsize=(1196 / 72, (460 if HAS_TIME else 110 + 34 * max(len(left), len(right))) / 72))
+for ax, g, title in zip(axes, (left, right), (left_title, "依類股")):
     y = np.arange(len(g))
     ax.hlines(y, g["ci_lo"], g["ci_hi"], color=UP, lw=4, alpha=0.45)
     ax.scatter(g["KI_dir_mean"], y, s=130, color=UP, edgecolor="white", linewidth=2, zorder=3)
@@ -158,7 +167,9 @@ for ax, g, title in zip(axes, (left, right), ("依發布時段與欄目", "依�
     ax.tick_params(axis="x", labelsize=20)
     ax.grid(axis="y", visible=False)
     ax.set_ylim(-0.6, len(g) - 0.4)
-    ax.set_xlim(-0.2, 3.9)
+    ax.set_xlim(*((-0.2, 3.9) if HAS_TIME else (min(0, left["ci_lo"].min(), right["ci_lo"].min()) - 0.2, max(left["ci_hi"].max(), right["ci_hi"].max()) + 0.2)))
 plt.subplots_adjust(left=0.215, right=0.99, top=0.88, bottom=0.2, wspace=0.62)
+if not HAS_TIME:
+    f.set_layout_engine("constrained")
 save("fig_ki_groups")
 print("figures done")

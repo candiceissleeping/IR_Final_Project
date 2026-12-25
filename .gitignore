@@ -9,3 +9,12 @@ out/*.npz
 __pycache__/
 *.pyc
 .DS_Store
+
+# 多家媒體版（01b）的輸出：只保留彙總層級的結果
+out_*/**/dataset.csv
+out_*/**/all_titles.csv
+out_*/**/ki_headlines_2025.csv
+out_*/**/retrieval_examples_*.csv
+out_*/**/*.npz
+multi-media-handoff/
+out_checks/other_media/
