@@ -6,12 +6,17 @@
 (2) 篩選（參考 Ke, Kelly & Xiu, 2019 的 screening）：
       k_j = 含詞 j 的標題數；f_j = 其中上漲的比例
       保留 k_j >= KAPPA 且 f_j 顯著偏離基準上漲比例者（二項檢定，BH 校正 FDR 5%）
-(3) 用語強度 s_j = 2024 年含詞 j 之標題的當日漲跌幅中位數
+(3) 用語強度 s_j = 2024 年含詞 j 之標題的漲跌幅中位數
 (4) 以 2025 年資料做樣本外驗證
-(5) 標題殺人指數（2025 年）：
+(5) 標題殺人指數：
       以標題所含用語中 |s_j| 最大者為用語強度 s
       KI_abs = |s| - |r|                （proposal 原定義，皆取絕對值）
       KI_dir = |s| - sign(s) * r        （方向版：朝標題所說方向實際走了多少）
+      KI_adj = KI_dir - 該用語在 2024 年的平均 KI_dir
+    強度取中位數、落差取平均，而漲停類用語的分布左偏又有 10% 上限，所以 KI_dir 的平均在
+    2024 年（訂出強度的同一批資料）本來就是正的。KI_adj 扣掉這個算法造成的部分，
+    只留下 2025 年比 2024 年多出來的落差。
+(6) 檢索子集分析：檢索、對照表、常數基準（猜 0、全庫中位數、全庫平均）與混合法的比較
 """
 from __future__ import annotations
 
@@ -21,7 +26,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import binomtest, spearmanr
 
-from hk_utils import OUT, SEED
+from hk_utils import OUT, SEED, load_all_titles, load_dataset, paired_bootstrap
 from pat import extract_terms
 
 KAPPA = 10
@@ -33,22 +38,19 @@ DIR_SUBSTR = ("新高", "新低", "創高", "創低", "走高", "走低", "站�
 
 def is_directional(t: str) -> bool:
     return bool(DIR_CHARS & set(t)) or any(x in t for x in DIR_SUBSTR)
-COLUMN_RE = r"〈[^〉]*〉"
 rng = np.random.default_rng(SEED)
 
-df = pd.read_csv(OUT / "dataset.csv", dtype={"code": str})
-df = df[(df["is_template"] == 0) & (df["is_ipo"] == 0) & (df["is_market"] == 0) & df["masked"].notna()].reset_index(drop=True)
-all_titles = pd.read_csv(OUT / "all_titles.csv")
-df["masked"] = df["masked"].str.replace(COLUMN_RE, " ", regex=True).str.strip()
-text_2024 = all_titles[all_titles["year"] == 2024]["masked"].dropna().str.replace(COLUMN_RE, " ", regex=True).tolist()
+# 欄目標籤已在 load_dataset 移除；ret 為描述對齊後的漲跌幅（盤前發布者對應前一交易日）
+df = load_dataset("same")
+text_2024 = load_all_titles().query("year == 2024")["masked"].tolist()
 
-d24 = df[(df["year"] == 2024) & df["ret_same"].notna()].reset_index(drop=True)
-d25 = df[(df["year"] == 2025) & df["ret_same"].notna()].reset_index(drop=True)
-p0 = float((d24["ret_same"] > 0).mean())
+d24 = df[(df["year"] == 2024) & df["ret"].notna()].reset_index(drop=True)
+d25 = df[(df["year"] == 2025) & df["ret"].notna()].reset_index(drop=True)
+p0 = float((d24["ret"] > 0).mean())
 summary: dict = {"n_2024": len(d24), "n_2025": len(d25), "base_up_share_2024": p0,
-                 "base_up_share_2025": float((d25["ret_same"] > 0).mean()),
-                 "abs_ret_mean_2024_pct": float(d24["ret_same"].abs().mean() * 100),
-                 "abs_ret_mean_2025_pct": float(d25["ret_same"].abs().mean() * 100)}
+                 "base_up_share_2025": float((d25["ret"] > 0).mean()),
+                 "abs_ret_mean_2024_pct": float(d24["ret"].abs().mean() * 100),
+                 "abs_ret_mean_2025_pct": float(d25["ret"].abs().mean() * 100)}
 
 # ------------------------------------------------------------------ (1) 候選詞組
 cands_all = extract_terms(text_2024, min_freq=KAPPA)
@@ -59,9 +61,9 @@ summary["n_candidates_seeded"] = len(cands)
 # ------------------------------------------------------------------ (2)(3) 篩選與強度
 rows = []
 m24 = d24["masked"].tolist()
-r24 = d24["ret_same"].to_numpy()
+r24 = d24["ret"].to_numpy()
 m25 = d25["masked"].tolist()
-r25 = d25["ret_same"].to_numpy()
+r25 = d25["ret"].to_numpy()
 for term in cands:
     hit = np.fromiter((term in s for s in m24), dtype=bool, count=len(m24))
     k = int(hit.sum())
@@ -129,30 +131,61 @@ for d in (d24, d25):
     d["s_pct"] = [x[0] for x in st]
     d["s_term"] = [x[1] for x in st]
     d["mixed"] = [x[2] for x in st]
-    d["r_pct"] = d["ret_same"] * 100
+    d["r_pct"] = d["ret"] * 100
     has = d["s_term"].notna()
     d["KI_abs"] = np.where(has, d["s_pct"].abs() - d["r_pct"].abs(), np.nan)
     d["KI_dir"] = np.where(has, d["s_pct"].abs() - np.sign(d["s_pct"]) * d["r_pct"], np.nan)
 
 summary["n_2025_mixed_direction"] = int(d25["mixed"].sum())
-# 盤前發布的標題描述的是前一交易日（見時間方向檢驗），不與當日漲跌幅比較
-k25 = d25[d25["s_term"].notna() & ~d25["mixed"] & (d25["session"] != "盤前")].copy()
+k24 = d24[d24["s_term"].notna() & ~d24["mixed"]].copy()
+k25 = d25[d25["s_term"].notna() & ~d25["mixed"]].copy()
+# 對照組：每個用語在 2024 年（訂出強度的同一批資料）的平均 KI_dir
+# （某個用語在 2024 年沒有當過標題裡最強的用語時，改用所有含該用語的 2024 年標題：|中位數| − 方向 × 平均）
+fallback = pd.Series((sel["strength_pct"].abs() - np.sign(sel["strength_pct"]) * sel["mean_pct"]).to_numpy(), index=sel["term"])
+base_term = k24.groupby("s_term")["KI_dir"].mean().reindex(fallback.index).fillna(fallback)
+for k in (k24, k25):
+    k["KI_adj"] = k["KI_dir"] - k["s_term"].map(base_term)
 summary["n_2025_with_term"] = int(len(k25))
 summary["share_2025_with_term"] = float(len(k25) / len(d25))
 summary["KI_dir_mean"] = float(k25["KI_dir"].mean())
 summary["KI_dir_median"] = float(k25["KI_dir"].median())
+summary["KI_dir_mean_2024"] = float(k24["KI_dir"].mean())
+summary["KI_adj_mean"] = float(k25["KI_adj"].mean())
 summary["KI_abs_mean"] = float(k25["KI_abs"].mean())
 summary["KI_abs_median"] = float(k25["KI_abs"].median())
 summary["KI_dir_abs_corr"] = float(np.corrcoef(k25["KI_dir"], k25["KI_abs"])[0, 1])
 summary["share_wrong_direction"] = float((np.sign(k25["s_pct"]) != np.sign(k25["r_pct"])).mean())
 summary["share_KI_dir_positive"] = float((k25["KI_dir"] > 0).mean())
 # 只看強烈用語（|s| >= 3%）
-k25["month"] = (k25["date"] // 100).astype(str)
-strong = k25[k25["s_pct"].abs() >= 3]
+below_half = lambda g: float((np.sign(g["s_pct"]) * g["r_pct"] < g["s_pct"].abs() / 2).mean())
+wrong_dir = lambda g: float((np.sign(g["s_pct"]) != np.sign(g["r_pct"])).mean())
+k24s, strong = k24[k24["s_pct"].abs() >= 3], k25[k25["s_pct"].abs() >= 3]
 summary["n_strong_2025"] = int(len(strong))
+summary["n_strong_2024"] = int(len(k24s))
 summary["strong_KI_dir_mean"] = float(strong["KI_dir"].mean()) if len(strong) else None
-summary["strong_share_below_half"] = float((np.sign(strong["s_pct"]) * strong["r_pct"] < strong["s_pct"].abs() / 2).mean()) if len(strong) else None
-summary["strong_share_wrong_direction"] = float((np.sign(strong["s_pct"]) != np.sign(strong["r_pct"])).mean()) if len(strong) else None
+summary["strong_KI_dir_mean_2024"] = float(k24s["KI_dir"].mean()) if len(k24s) else None
+summary["strong_KI_dir_median_2024"] = float(k24s["KI_dir"].median()) if len(k24s) else None
+summary["strong_KI_adj_mean"] = float(strong["KI_adj"].mean()) if len(strong) else None
+summary["strong_KI_adj_median"] = float(strong["KI_adj"].median()) if len(strong) else None
+summary["strong_share_below_half"] = below_half(strong) if len(strong) else None
+summary["strong_share_wrong_direction"] = wrong_dir(strong) if len(strong) else None
+summary["strong_share_below_half_2024"] = below_half(k24s) if len(k24s) else None
+summary["strong_share_wrong_direction_2024"] = wrong_dir(k24s) if len(k24s) else None
+
+
+def adj_ci(a24: pd.DataFrame, a25: pd.DataFrame, n: int = 2000) -> tuple[float, float]:
+    """KI_adj 平均的 95% 信賴區間：2024 年（對照組）與 2025 年各自重抽，兩邊的抽樣誤差都算進去。"""
+    terms = {t: i for i, t in enumerate(base_term.index)}
+    t24, v24 = a24["s_term"].map(terms).to_numpy(), a24["KI_dir"].to_numpy()
+    t25, v25 = a25["s_term"].map(terms).to_numpy(), a25["KI_dir"].to_numpy()
+    base0 = base_term.to_numpy()
+    out = np.empty(n)
+    for b in range(n):
+        i24, i25 = rng.integers(0, len(v24), len(v24)), rng.integers(0, len(v25), len(v25))
+        cnt = np.bincount(t24[i24], minlength=len(terms))
+        base = np.where(cnt > 0, np.bincount(t24[i24], v24[i24], len(terms)) / np.maximum(cnt, 1), base0)
+        out[b] = (v25[i25] - base[t25[i25]]).mean()
+    return float(np.percentile(out, 2.5)), float(np.percentile(out, 97.5))
 
 
 def boot_ci(x: np.ndarray, n: int = 2000):
@@ -171,6 +204,7 @@ def group_table(col: str, data: pd.DataFrame, min_n: int = 30) -> pd.DataFrame:
             continue
         lo, hi = boot_ci(g["KI_dir"].to_numpy())
         out.append({"group": key, "n": len(g), "KI_dir_mean": g["KI_dir"].mean(), "ci_lo": lo, "ci_hi": hi,
+                    "KI_adj_mean": g["KI_adj"].mean(), "adj_lo": (c := boot_ci(g["KI_adj"].to_numpy()))[0], "adj_hi": c[1],
                     "KI_abs_mean": g["KI_abs"].mean(), "s_abs_mean": g["s_pct"].abs().mean(), "r_abs_mean": g["r_pct"].abs().mean(),
                     "wrong_dir_share": (np.sign(g["s_pct"]) != np.sign(g["r_pct"])).mean()})
     return pd.DataFrame(out).sort_values("KI_dir_mean", ascending=False)
@@ -186,10 +220,12 @@ for col in group_cols:
     group_table(col, k25s, min_n=25).to_csv(OUT / f"ki_strong_by_{col}.csv", index=False)
 lo, hi = boot_ci(k25s["KI_dir"].to_numpy())
 summary["strong_KI_dir_ci"] = [lo, hi]
+summary["strong_KI_dir_ci_2024"] = list(boot_ci(k24s["KI_dir"].to_numpy()))
+summary["strong_KI_adj_ci"] = list(adj_ci(k24s, k25s))
 summary["strong_KI_dir_median"] = float(k25s["KI_dir"].median())
 summary["strong_s_abs_mean"] = float(k25s["s_pct"].abs().mean())
 summary["strong_r_dir_mean"] = float((np.sign(k25s["s_pct"]) * k25s["r_pct"]).mean())
-k25[["id", "date", "session", "name", "industry", "column", "title", "s_term", "s_pct", "r_pct", "KI_dir", "KI_abs"]] \
+k25[["id", "date", "session", "name", "industry", "column", "title", "s_term", "s_pct", "r_pct", "KI_dir", "KI_adj", "KI_abs"]] \
     .sort_values("KI_dir", ascending=False).to_csv(OUT / "ki_headlines_2025.csv", index=False)
 
 # ------------------------------------------------------------------ 時間方向檢驗
@@ -205,52 +241,54 @@ for direction, mask in (("漲向用語", td["s_pct"] >= 1), ("跌向用語", td[
                      "same_up": (g["ret_same"] > 0).mean(), "next_up": (g["ret_next"] > 0).mean()})
 pd.DataFrame(rows).to_csv(OUT / "time_direction.csv", index=False)
 
-# ------------------------------------------------------------------ 檢索子集分析
+# ------------------------------------------------------------------ (6) 檢索子集分析
+# 檢索到底有沒有幫助，要和最簡單的猜法比：猜 0、猜全庫中位數、猜全庫平均。
+# 混合法用的檢索設定是 02 在 dev 選出的（retrieval_kof 的 selected），不看 2025 年的結果。
 try:
-    z = np.load(OUT / "retrieval_tops_same.npz")
-    kof = json.load(open(OUT / "retrieval_kof_same.json"))
-    lib_ret, qry_ret, qry_id = z["lib_ret"], z["qry_ret"], z["qry_id"]
-    has_term = pd.Series(d25.set_index("id")["s_term"].notna()).reindex(qry_id).fillna(False).to_numpy().astype(bool)
-    s_of = d25.set_index("id")["s_pct"].reindex(qry_id).fillna(0).to_numpy() / 100
-    strong_q = np.abs(s_of) >= 0.03
+    z = np.load(OUT / "retrieval_est_same.npz")
+    sel_name = json.load(open(OUT / "retrieval_kof_same.json"))["selected"]
+    qry_ret, qry_id = z["qry_ret"], z["qry_id"]
+    lib_mean, lib_median = float(z["lib_mean"]), float(z["lib_median"])
+    q25 = d25.set_index("id").reindex(qry_id)
+    has_term = q25["s_term"].notna().to_numpy()
+    s_of = q25["s_pct"].fillna(0).to_numpy() / 100
+    subsets = (("全部", np.ones_like(has_term)), ("含漲跌用語", has_term), ("不含漲跌用語", ~has_term), ("含強烈用語", np.abs(s_of) >= 0.03))
+    const = lambda v: np.full(len(qry_ret), v)
+    est_sel = z["est__" + sel_name]
+    methods = {key[5:]: (z[key], "檢索") for key in z.files if key.startswith("est__")}
+    methods |= {key[7:] + "@10": (z[key], "檢索（k=10）") for key in z.files if key.startswith("est10__")}
+    methods |= {"猜 0": (const(0.0), "基準"), "全庫中位數": (const(lib_median), "基準"), "全庫平均": (const(lib_mean), "基準"),
+                "對照表，否則猜 0": (np.where(has_term, s_of, 0.0), "對照表"),
+                "對照表，否則全庫中位數": (np.where(has_term, s_of, lib_median), "對照表"),
+                "對照表，否則全庫平均": (np.where(has_term, s_of, lib_mean), "對照表"),
+                "混合法（對照表，否則檢索）": (np.where(has_term, s_of, est_sel), "混合")}
     rows = []
-    lib_mean = float(lib_ret.mean())
-    for key in z.files:
-        if not key.startswith("top__"):
-            continue
-        name = key[5:]
-        k = kof["k_of"][kof["name2model"][name]]
-        for kk in sorted({k, 10}):
-            est = lib_ret[z[key][:, :kk]].mean(axis=1)
-            for sub, msk in (("全部", np.ones_like(has_term)), ("含漲跌用語", has_term), ("不含漲跌用語", ~has_term), ("含強烈用語", strong_q)):
-                e, a = est[msk], qry_ret[msk]
-                nz = a != 0
-                rows.append({"name": name, "k": kk, "subset": sub, "n": int(msk.sum()), "MAE": float(np.abs(e - a).mean() * 100),
-                             "MAE_lib_mean": float(np.abs(lib_mean - a).mean() * 100),
-                             "DirAcc": float((np.sign(e[nz]) == np.sign(a[nz])).mean()),
-                             "DirAcc_always_up": float((a[nz] > 0).mean()),
-                             "Spearman": float(spearmanr(e, a).statistic)})
-    # 詞典法基準：直接用對照表的用語強度當推估值（無用語者用全庫平均）
-    est_lex = np.where(has_term, s_of, lib_mean)
-    for sub, msk in (("全部", np.ones_like(has_term)), ("含漲跌用語", has_term), ("不含漲跌用語", ~has_term), ("含強烈用語", strong_q)):
-        e, a = est_lex[msk], qry_ret[msk]
-        nz = a != 0
-        rows.append({"name": "詞典法（對照表）", "k": 0, "subset": sub, "n": int(msk.sum()), "MAE": float(np.abs(e - a).mean() * 100),
-                     "MAE_lib_mean": float(np.abs(lib_mean - a).mean() * 100),
-                     "DirAcc": float((np.sign(e[nz]) == np.sign(a[nz])).mean()), "DirAcc_always_up": float((a[nz] > 0).mean()),
-                     "Spearman": float(spearmanr(e, a).statistic) if np.std(e) > 0 else np.nan})
-    # 混合法：標題含漲跌用語時用對照表，否則用檢索（LM-Dirichlet|bigram）
-    name_h = "LM-Dirichlet|bigram"
-    est_r = lib_ret[z["top__" + name_h][:, :kof["k_of"]["lm_dir"]]].mean(axis=1)
-    est_h = np.where(has_term, s_of, est_r)
-    for sub, msk in (("全部", np.ones_like(has_term)), ("含漲跌用語", has_term), ("不含漲跌用語", ~has_term), ("含強烈用語", strong_q)):
-        e, a = est_h[msk], qry_ret[msk]
-        nz = a != 0
-        rows.append({"name": "混合法（對照表＋檢索）", "k": 0, "subset": sub, "n": int(msk.sum()), "MAE": float(np.abs(e - a).mean() * 100),
-                     "MAE_lib_mean": float(np.abs(lib_mean - a).mean() * 100),
-                     "DirAcc": float((np.sign(e[nz]) == np.sign(a[nz])).mean()), "DirAcc_always_up": float((a[nz] > 0).mean()),
-                     "Spearman": float(spearmanr(e, a).statistic)})
+    for name, (e_all, kind) in methods.items():
+        for sub, msk in subsets:
+            e, a = e_all[msk], qry_ret[msk]
+            nz = a != 0
+            rows.append({"name": name, "kind": kind, "selected": int(name == sel_name), "subset": sub, "n": int(msk.sum()),
+                         "MAE": float(np.abs(e - a).mean() * 100), "MAE_zero": float(np.abs(a).mean() * 100),
+                         "MAE_lib_median": float(np.abs(lib_median - a).mean() * 100), "MAE_lib_mean": float(np.abs(lib_mean - a).mean() * 100),
+                         "DirAcc": float((np.sign(e[nz]) == np.sign(a[nz])).mean()), "DirAcc_always_up": float((a[nz] > 0).mean()),
+                         "Spearman": float(spearmanr(e, a).statistic) if np.std(e) > 0 else np.nan})
     pd.DataFrame(rows).to_csv(OUT / "retrieval_subsets.csv", index=False)
+
+    # 關鍵比較的差距與 95% 信賴區間（成對 bootstrap；負值代表前者誤差較小）
+    err = lambda name: np.abs(methods[name][0] - qry_ret) * 100
+    pairs = [("全部", sel_name, "猜 0"), ("全部", sel_name, "全庫中位數"), ("全部", sel_name, "全庫平均"),
+             ("不含漲跌用語", sel_name, "猜 0"), ("含漲跌用語", sel_name, "猜 0"), ("含漲跌用語", sel_name, "對照表，否則猜 0"),
+             ("含漲跌用語", sel_name + "@10", "對照表，否則猜 0"),
+             ("全部", "對照表，否則猜 0", "猜 0"), ("全部", "混合法（對照表，否則檢索）", "對照表，否則猜 0"),
+             ("全部", "混合法（對照表，否則檢索）", "猜 0")]
+    msk_of = dict(subsets)
+    con = []
+    for sub, a, b in pairs:
+        m = msk_of[sub]
+        d, lo, hi = paired_bootstrap(err(a)[m], err(b)[m])
+        con.append({"subset": sub, "n": int(m.sum()), "A": a, "B": b, "MAE_A": err(a)[m].mean(), "MAE_B": err(b)[m].mean(), "A_minus_B": d, "ci_lo": lo, "ci_hi": hi})
+    pd.DataFrame(con).to_csv(OUT / "retrieval_contrasts.csv", index=False)
+    print(pd.DataFrame(con).round(3).to_string(index=False))
 except FileNotFoundError:
     print("（尚未執行 02_retrieval.py，略過檢索子集分析）")
 

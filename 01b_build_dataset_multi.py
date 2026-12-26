@@ -152,7 +152,9 @@ df = news[news["code"].notna()].copy()
 stats["single_stock_headlines"] = len(df)
 n0 = len(df)
 df = df[~df["title"].str.contains("權證")]
-df["_n"] = df["title"].str.replace(r"[\W_]+", "", regex=True)
+# 用 Python 的 re，不用 pandas 的 .str.replace：pandas 3 的字串欄位對 \W 不認中文，會把中文字也刪掉，
+# 使不同標題被當成重複（少約 1,000 則）
+df["_n"] = [re.sub(r"[\W_]+", "", t) for t in df["title"]]
 df = df.drop_duplicates(["media", "code", "pub", "_n"]).drop(columns="_n")
 stats["warrant_or_same_day_duplicates"] = n0 - len(df)
 
