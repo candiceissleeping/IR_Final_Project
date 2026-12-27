@@ -6,7 +6,8 @@
 
 輸出（都是彙總結果，不含逐則標題）：
   pre_news_summary.json   整體數字、各時間窗通過檢定的用語數、隨機打亂的對照
-  pre_news_terms.csv      通過檢定的事件用語：兩年的平均、信賴區間、對照窗
+  pre_news_terms.csv      通過檢定的事件用語（以之前三天或以當天為準）：兩年的平均、信賴區間、對照窗，
+                          以及「之前三天 − 對照窗」「之前每天 − 當天」兩個差距
 
 限制見 docs/pre_news.md：股價未還原除權息；「大盤」是全部個股當日漲跌的平均。
 """
@@ -77,6 +78,9 @@ for j, k in enumerate(WINDOWS):
     df[k] = w[:, j] * 100
 df["d0"] = w[:, 4]
 df = df[df["pre3"].notna()].copy(); df["d0"] = df["d0"].astype(int)
+df["pre_minus_placebo"] = df["pre3"] - df["placebo"]        # 之前三天比「平常的三天」多漲多少（兩者都是三天，可以直接比）
+df["perday_minus_day0"] = df["pre3"] / 3 - df["day0"]       # 之前三天的每日平均，減掉當天
+DIFFS = {"pre_minus_placebo": "之前三天 − 對照窗", "perday_minus_day0": "之前每天 − 當天"}
 
 # ------------------------------------------------------------------ 只留完全沒提股價的標題
 lex = pd.read_csv(OUT / "lexicon.csv")["term"].astype(str).tolist()
@@ -106,7 +110,7 @@ summary: dict = {"n_headlines_with_prices": int(len(df)), "n_headlines_no_price_
                  "n_events_no_price_words": int(len(ev.drop_duplicates(["code", "d0"]))), "overall": {}, "screening": {}}
 for y in (2024, 2025):
     g = ev[ev["year"] == y]
-    for k in WINDOWS:
+    for k in list(WINDOWS) + list(DIFFS):
         n, mu, lo, hi = event_ci(g, k)
         summary["overall"][f"{y}_{k}"] = {"events": n, "mean": mu, "lo": lo, "hi": hi}
 n, mu, lo, hi = event_ci(ev, "pre3", stat=lambda s: s > 5)
@@ -158,12 +162,13 @@ summary["permutation_pre3"] = {"actual": n_pass(x24), "shuffled": [n_pass(rng.pe
 
 # ------------------------------------------------------------------ 通過檢定的用語：以事件為單位的平均與信賴區間
 out = []
-for _, r in sel["pre3"].iterrows():
+chosen = pd.concat([sel["pre3"].assign(selected_on="之前三天"), sel["day0"].assign(selected_on="當天")]).drop_duplicates("term")
+for _, r in chosen.iterrows():
     g = ev[ev["masked"].astype(str).str.contains(r["term"], regex=False)]
-    row = {"term": r["term"], "headlines_2024": int(r["n24"]), "headlines_2025": int(r["n25"])}
+    row = {"term": r["term"], "selected_on": r["selected_on"], "headlines_2024": int(r["n24"]), "headlines_2025": int(r["n25"])}
     for y in (2024, 2025):
         gy = g[g["year"] == y]
-        for k in ("pre3", "placebo", "day0", "post3"):
+        for k in ("pre3", "placebo", "day0", "post3", "pre_minus_placebo", "perday_minus_day0"):
             n, mu, lo, hi = event_ci(gy, k)
             row[f"events_{y}"] = n
             row[f"{k}_{y}"], row[f"{k}_{y}_lo"], row[f"{k}_{y}_hi"] = mu, lo, hi
@@ -173,12 +178,16 @@ for _, r in sel["pre3"].iterrows():
     # 2025 年是否確認：(1) 和 0 比，新聞前股價確實有動；(2) 和一般沒提股價的新聞比，動得更多（或更少）
     row["confirmed_vs_zero"] = bool(enough and np.sign(row["pre3_2024"]) == np.sign(row["pre3_2025"]) and not (row["pre3_2025_lo"] <= 0 <= row["pre3_2025_hi"]))
     row["confirmed_vs_base"] = bool(enough and ((row["pre3_2024"] > b24 and row["pre3_2025_lo"] > b25) or (row["pre3_2024"] < b24 and row["pre3_2025_hi"] < b25)))
+    # 和平常的三天比：兩年的信賴區間都不含 0
+    row["more_than_placebo_both_years"] = bool(row["pre_minus_placebo_2024_lo"] > 0 and row["pre_minus_placebo_2025_lo"] > 0)
     out.append(row)
 res = pd.DataFrame(out).sort_values("pre3_2024", ascending=False)
 res.to_csv(OUT / "pre_news_terms.csv", index=False)
-summary["confirmed_terms"] = {"more_than_usual_before": res[res["confirmed_vs_base"] & res["above_base_2024"]]["term"].tolist(),
-                              "less_than_usual_before": res[res["confirmed_vs_base"] & ~res["above_base_2024"]]["term"].tolist(),
-                              "not_confirmed": res[~res["confirmed_vs_base"]]["term"].tolist()}
+pre = res[res["selected_on"] == "之前三天"]
+summary["confirmed_terms"] = {"more_than_usual_before": pre[pre["confirmed_vs_base"] & pre["above_base_2024"]]["term"].tolist(),
+                              "less_than_usual_before": pre[pre["confirmed_vs_base"] & ~pre["above_base_2024"]]["term"].tolist(),
+                              "not_confirmed": pre[~pre["confirmed_vs_base"]]["term"].tolist(),
+                              "more_than_placebo_both_years": res[res["more_than_placebo_both_years"]]["term"].tolist()}
 json.dump(summary, open(OUT / "pre_news_summary.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 o = summary["overall"]
@@ -187,6 +196,6 @@ print("沒提股價的新聞（扣大盤，%）：" + "；".join(f"{y} 年 之�
 for k, s in summary["screening"].items():
     print(f"{s['window']}：通過檢定 {s['pass_fdr']}，去重後 {s['after_dedup']}，兩年等級相關 {s['spearman_2024_2025']}，方向一致 {s['direction_consistent']}")
 print("隨機打亂後通過檢定的用語數：", summary["permutation_pre3"])
-show = res[res["confirmed_vs_base"]][["term", "events_2024", "pre3_2024", "pre3_2024_lo", "pre3_2024_hi", "events_2025", "pre3_2025", "pre3_2025_lo", "pre3_2025_hi",
+show = pre[pre["confirmed_vs_base"]][["term", "events_2024", "pre3_2024", "pre3_2024_lo", "pre3_2024_hi", "events_2025", "pre3_2025", "pre3_2025_lo", "pre3_2025_hi",
                                      "placebo_2024", "placebo_2025", "post3_2024", "post3_2025"]]
 print(show.round(2).to_string(index=False))

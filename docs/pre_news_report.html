@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新聞前三天的股價</title>
+<meta name="claude:search" content="期末專題的延伸發現報告頁：沒提股價的財經新聞出現之前三個交易日，股價是否已經先漲。依序說明資料、方法與結果，含一張點與誤差線的圖和一張結果表，另有口頭說明稿與可能的提問。版面為單欄、淺色紙感、藍灰色調的簡約報告。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{ /* 單欄報告：結論在最上面，接著資料、方法、結果（圖＋表），最後是講稿與提問 */
+  --paper:#f4f6f5; --card:#ffffff; --ink:#1d2628; --soft:#5c696b; --rule:#d5dcda; --accent:#255f7a; --accent-soft:#8fb2c2; --mark:#e6eef1;
+  --display:"Noto Serif TC","Songti TC","PMingLiU",serif; --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ color-scheme:dark;
+  --paper:#141a1c; --card:#1b2326; --ink:#e6ecec; --soft:#9aa8aa; --rule:#324044; --accent:#8cc3dc; --accent-soft:#4f7f93; --mark:#22323a; } }
+:root[data-theme="dark"]{ color-scheme:dark;
+  --paper:#141a1c; --card:#1b2326; --ink:#e6ecec; --soft:#9aa8aa; --rule:#324044; --accent:#8cc3dc; --accent-soft:#4f7f93; --mark:#22323a; }
+*{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.75 var(--body)}
+main{max-width:780px;margin:0 auto;padding:40px 20px 72px;display:flex;flex-direction:column;gap:44px}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h2{font-size:1.25rem;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+section{display:flex;flex-direction:column;gap:16px} p{margin:0;max-width:38em}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.kicker{font-size:.85rem;color:var(--soft);letter-spacing:.08em}
+h1{font-size:clamp(1.6rem,4.6vw,2.2rem);line-height:1.35}
+.lead{font-size:1.08rem;border-left:3px solid var(--accent);padding:4px 0 4px 16px}
+.lead b{color:var(--accent);font-weight:700}
+</style>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <div class="kicker">標題殺人指數・延伸發現（初步）</div>
+  <h1>財報類新聞出現之前，股價已經先漲</h1>
+  <p class="lead">標題寫「每股賺」「純益」「每股虧」的新聞，在出現之前三個交易日，股價已經比平常多漲 <b>1.2 到 3.2 個百分點</b>，2024 年和 2025 年都一樣。營收、股東會這類例行新聞沒有這個現象。</p>
+</header>
+
+<style>
+dl{margin:0;display:grid;grid-template-columns:8.5em 1fr;gap:10px 20px}
+dt{color:var(--soft)} dd{margin:0}
+@media (max-width:480px){dl{grid-template-columns:1fr;gap:2px 0} dd{margin-bottom:10px}}
+</style>
+<section>
+  <h2>資料</h2>
+  <dl>
+    <dt>新聞標題</dt><dd>和主要分析同一份：8 家媒體、2024–2025 年、只提到一檔個股的標題。</dd>
+    <dt>這次只用</dt><dd>完全沒提股價的標題，共 <span class="num">26,440</span> 則。不含任何漲跌用語，也不含「股價、收盤、買超」等字。</dd>
+    <dt>計算單位</dt><dd>一檔股票在一天算一個事件，共 <span class="num">17,084</span> 個（2024 年 <span class="num">8,414</span>、2025 年 <span class="num">8,670</span>）。</dd>
+    <dt>股價</dt><dd>上市、上櫃個股的每日收盤價，共 <span class="num">1,927</span> 檔。</dd>
+  </dl>
+</section>
+
+<style>
+ol.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:2em 1fr;gap:0 8px}
+ol.steps li::before{content:counter(s);font-family:var(--display);color:var(--accent);font-size:1.15rem;line-height:1.5}
+ol.steps b{font-weight:700}
+</style>
+<section>
+  <h2>方法</h2>
+  <ol class="steps">
+    <li><div><b>算漲跌。</b>每個事件算新聞之前三個交易日的累計漲跌，並扣掉大盤。</div></li>
+    <li><div><b>設對照。</b>同一檔股票在新聞前第 13 到 11 天也算一次，代表平常的三天。兩者相減，就是比平常多漲多少。</div></li>
+    <li><div><b>找用語。</b>做法和用語對照表相同：用 2024 年的標題，從 630 個常見用語裡，以統計檢定（FDR 5%）找出之前三天漲跌明顯不同的用語，得到 59 個。</div></li>
+    <li><div><b>驗證。</b>用 2025 年確認。信賴區間以日期為單位重抽 4,000 次。把資料隨機打亂 20 次，每次找到的用語都是 0 個。</div></li>
+  </ol>
+</section>
+
+<style>
+figure{margin:0;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:18px 14px 10px}
+figcaption{font-size:.85rem;color:var(--soft);padding:6px 6px 4px}
+.fig-title{font-weight:700;padding:0 6px 4px}
+.scroll{overflow-x:auto} svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--body)}
+svg .grid{stroke:var(--rule);stroke-width:1} svg .zero{stroke:var(--soft);stroke-width:1.2;stroke-dasharray:4 3} svg .sep{stroke:var(--rule);stroke-width:1}
+svg .tick{fill:var(--soft);font-size:12px} svg .lab{fill:var(--soft);font-size:12.5px} svg .term{fill:var(--ink);font-size:14.5px}
+svg .val{fill:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums}
+svg .y24{fill:var(--accent-soft);stroke:var(--card);stroke-width:2} svg .y25{fill:var(--accent);stroke:var(--card);stroke-width:2}
+svg .w24{stroke:var(--accent-soft);stroke-width:2;stroke-linecap:round} svg .w25{stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+table{border-collapse:collapse;width:100%;font-size:.93rem;min-width:600px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:baseline}
+thead th{font-weight:500;color:var(--soft);border-bottom:1px solid var(--soft)} tbody th{font-weight:500}
+td.num{white-space:nowrap} .ci{color:var(--soft)} td.sig{background:var(--mark);font-weight:700} td.sig .ci{font-weight:400}
+.note{font-size:.88rem;color:var(--soft)}
+</style>
+<section>
+  <h2>結果</h2>
+  <figure>
+    <div class="fig-title">財報類新聞前三天，股價比平常多漲 1.2 到 3.2 個百分點；例行新聞貼近 0</div>
+    <div class="scroll">
+<svg viewBox="0 0 760 408" role="img" aria-label="新聞之前三天比平常多漲的幅度，依用語與年份">
+<line x1="176.0" x2="176.0" y1="64" y2="344" class="grid"/>
+<text x="176.0" y="362" class="tick" text-anchor="middle">−1</text>
+<line x1="246.0" x2="246.0" y1="64" y2="344" class="zero"/>
+<text x="246.0" y="362" class="tick" text-anchor="middle">0</text>
+<line x1="316.0" x2="316.0" y1="64" y2="344" class="grid"/>
+<text x="316.0" y="362" class="tick" text-anchor="middle">+1</text>
+<line x1="386.0" x2="386.0" y1="64" y2="344" class="grid"/>
+<text x="386.0" y="362" class="tick" text-anchor="middle">+2</text>
+<line x1="456.0" x2="456.0" y1="64" y2="344" class="grid"/>
+<text x="456.0" y="362" class="tick" text-anchor="middle">+3</text>
+<line x1="526.0" x2="526.0" y1="64" y2="344" class="grid"/>
+<text x="526.0" y="362" class="tick" text-anchor="middle">+4</text>
+<line x1="596.0" x2="596.0" y1="64" y2="344" class="grid"/>
+<text x="596.0" y="362" class="tick" text-anchor="middle">+5</text>
+<text x="246.0" y="56" class="tick" text-anchor="middle">和平常一樣</text>
+<text x="386.0" y="384" class="tick" text-anchor="middle">比平常的三天多漲（百分點）</text>
+<g class="legend"><circle cx="182" cy="30" r="5.5" class="y24"/><text x="194" y="34" class="lab">2024 年</text><rect x="268" y="24.5" width="11" height="11" transform="rotate(45 273.5 30)" class="y25"/><text x="288" y="34" class="lab">2025 年</text><line x1="366" x2="402" y1="30" y2="30" class="w25"/><text x="410" y="34" class="lab">95% 信賴區間</text></g>
+<text x="616" y="56" class="tick">2024／2025</text>
+<text x="158" y="95" class="term" text-anchor="end">每股虧</text>
+<g><title>每股虧｜2024 年：+3.17 個百分點，95% 區間 +1.61 到 +4.80（事件數 145）</title><line x1="358.7" x2="582.0" y1="83" y2="83" class="w24"/><circle cx="467.9" cy="83" r="5.5" class="y24"/><rect x="354.7" y="75" width="231.3" height="16" fill="transparent"/></g>
+<g><title>每股虧｜2025 年：+2.91 個百分點，95% 區間 +1.31 到 +4.67（事件數 143）</title><line x1="337.7" x2="572.9" y1="97" y2="97" class="w25"/><rect x="444.2" y="91.5" width="11" height="11" transform="rotate(45 449.7 97)" class="y25"/><rect x="333.7" y="89" width="243.2" height="16" fill="transparent"/></g>
+<text x="616" y="95" class="val">+3.17／+2.91</text>
+<text x="158" y="141" class="term" text-anchor="end">每股賺</text>
+<g><title>每股賺｜2024 年：+1.56 個百分點，95% 區間 +0.91 到 +2.28（事件數 508）</title><line x1="309.7" x2="405.6" y1="129" y2="129" class="w24"/><circle cx="355.2" cy="129" r="5.5" class="y24"/><rect x="305.7" y="121" width="103.9" height="16" fill="transparent"/></g>
+<g><title>每股賺｜2025 年：+1.37 個百分點，95% 區間 +0.71 到 +2.05（事件數 414）</title><line x1="295.7" x2="389.5" y1="143" y2="143" class="w25"/><rect x="336.4" y="137.5" width="11" height="11" transform="rotate(45 341.9 143)" class="y25"/><rect x="291.7" y="135" width="101.8" height="16" fill="transparent"/></g>
+<text x="616" y="141" class="val">+1.56／+1.37</text>
+<text x="158" y="187" class="term" text-anchor="end">純益</text>
+<g><title>純益｜2024 年：+1.22 個百分點，95% 區間 +0.56 到 +1.94（事件數 467）</title><line x1="285.2" x2="381.8" y1="175" y2="175" class="w24"/><circle cx="331.4" cy="175" r="5.5" class="y24"/><rect x="281.2" y="167" width="104.6" height="16" fill="transparent"/></g>
+<g><title>純益｜2025 年：+1.76 個百分點，95% 區間 +0.98 到 +2.60（事件數 400）</title><line x1="314.6" x2="428.0" y1="189" y2="189" class="w25"/><rect x="363.7" y="183.5" width="11" height="11" transform="rotate(45 369.2 189)" class="y25"/><rect x="310.6" y="181" width="121.4" height="16" fill="transparent"/></g>
+<text x="616" y="187" class="val">+1.22／+1.76</text>
+<line x1="16" x2="744" y1="205" y2="205" class="sep"/>
+<text x="158" y="233" class="term" text-anchor="end">全部沒提股價的新聞</text>
+<g><title>全部沒提股價的新聞｜2024 年：+0.49 個百分點，95% 區間 +0.33 到 +0.66（事件數 8,414）</title><line x1="269.1" x2="292.2" y1="221" y2="221" class="w24"/><circle cx="280.3" cy="221" r="5.5" class="y24"/><rect x="265.1" y="213" width="31.1" height="16" fill="transparent"/></g>
+<g><title>全部沒提股價的新聞｜2025 年：+0.48 個百分點，95% 區間 +0.33 到 +0.63（事件數 8,670）</title><line x1="269.1" x2="290.1" y1="235" y2="235" class="w25"/><rect x="274.1" y="229.5" width="11" height="11" transform="rotate(45 279.6 235)" class="y25"/><rect x="265.1" y="227" width="29.0" height="16" fill="transparent"/></g>
+<text x="616" y="233" class="val">+0.49／+0.48</text>
+<line x1="16" x2="744" y1="251" y2="251" class="sep"/>
+<text x="158" y="279" class="term" text-anchor="end">營收</text>
+<g><title>營收｜2024 年：+0.09 個百分點，95% 區間 −0.15 到 +0.34（事件數 2,215）</title><line x1="235.5" x2="269.8" y1="267" y2="267" class="w24"/><circle cx="252.3" cy="267" r="5.5" class="y24"/><rect x="231.5" y="259" width="42.3" height="16" fill="transparent"/></g>
+<g><title>營收｜2025 年：+0.20 個百分點，95% 區間 −0.05 到 +0.47（事件數 2,522）</title><line x1="242.5" x2="278.9" y1="281" y2="281" class="w25"/><rect x="254.5" y="275.5" width="11" height="11" transform="rotate(45 260.0 281)" class="y25"/><rect x="238.5" y="273" width="44.4" height="16" fill="transparent"/></g>
+<text x="616" y="279" class="val">+0.09／+0.20</text>
+<text x="158" y="325" class="term" text-anchor="end">股東會</text>
+<g><title>股東會｜2024 年：−0.11 個百分點，95% 區間 −0.68 到 +0.50（事件數 328）</title><line x1="198.4" x2="281.0" y1="313" y2="313" class="w24"/><circle cx="238.3" cy="313" r="5.5" class="y24"/><rect x="194.4" y="305" width="90.6" height="16" fill="transparent"/></g>
+<g><title>股東會｜2025 年：−0.03 個百分點，95% 區間 −0.69 到 +0.81（事件數 397）</title><line x1="197.7" x2="302.7" y1="327" y2="327" class="w25"/><rect x="238.4" y="321.5" width="11" height="11" transform="rotate(45 243.9 327)" class="y25"/><rect x="193.7" y="319" width="113.0" height="16" fill="transparent"/></g>
+<text x="616" y="325" class="val">−0.11／−0.03</text>
+</svg>
+    </div>
+    <figcaption>每個點是新聞之前三天的漲跌，減去同一檔股票平常三天的漲跌。橫線是 95% 信賴區間，沒有跨過虛線就是顯著。右側數字是 2024 年／2025 年的平均。資料：本專題 06_pre_news_window.py，8 家媒體 2024–2025 年。</figcaption>
+  </figure>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>新聞類型</th><th>用語</th><th>事件數（2024／2025）</th><th>2024 年</th><th>2025 年</th></tr></thead>
+    <tbody>
+<tr><td>財報數字</td><th scope="row">每股虧</th><td class="num">145／143</td><td class="num sig">+3.17 <span class="ci">[+1.61, +4.80]</span></td><td class="num sig">+2.91 <span class="ci">[+1.31, +4.67]</span></td></tr>
+<tr><td>財報數字</td><th scope="row">每股賺</th><td class="num">508／414</td><td class="num sig">+1.56 <span class="ci">[+0.91, +2.28]</span></td><td class="num sig">+1.37 <span class="ci">[+0.71, +2.05]</span></td></tr>
+<tr><td>財報數字</td><th scope="row">純益</th><td class="num">467／400</td><td class="num sig">+1.22 <span class="ci">[+0.56, +1.94]</span></td><td class="num sig">+1.76 <span class="ci">[+0.98, +2.60]</span></td></tr>
+<tr><td>全部</td><th scope="row">全部沒提股價的新聞</th><td class="num">8,414／8,670</td><td class="num sig">+0.49 <span class="ci">[+0.33, +0.66]</span></td><td class="num sig">+0.48 <span class="ci">[+0.33, +0.63]</span></td></tr>
+<tr><td>例行新聞</td><th scope="row">營收</th><td class="num">2,215／2,522</td><td class="num">+0.09 <span class="ci">[−0.15, +0.34]</span></td><td class="num">+0.20 <span class="ci">[−0.05, +0.47]</span></td></tr>
+<tr><td>例行新聞</td><th scope="row">股東會</th><td class="num">328／397</td><td class="num">−0.11 <span class="ci">[−0.68, +0.50]</span></td><td class="num">−0.03 <span class="ci">[−0.69, +0.81]</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">單位是百分點，方括號是 95% 信賴區間。底色表示區間不含 0，也就是顯著。</p>
+</section>
+
+<style>
+blockquote{margin:0;padding:16px 20px;background:var(--card);border:1px solid var(--rule);border-radius:6px;display:flex;flex-direction:column;gap:10px}
+</style>
+<section>
+  <h2>口頭說明（約 30 秒）</h2>
+  <blockquote>
+    <p>前面提到七成的標題沒有漲跌詞，猜不出當天的漲跌。我們想知道這些新聞是不是真的和股價無關，所以改看新聞出來之前的三天。</p>
+    <p>結果發現，標題寫每股賺、純益、每股虧的新聞，在出現之前三天，股價已經比平常多漲 1.2 到 3.2 個百分點，2024 和 2025 年都一樣。營收、股東會這類例行新聞就沒有。</p>
+    <p>也就是說，這些新聞出來的時候，股價已經先反應了。</p>
+  </blockquote>
+</section>
+
+<style>
+.qa{display:grid;grid-template-columns:1fr;gap:14px} .qa div{display:flex;flex-direction:column;gap:2px}
+.qa .q{font-weight:700} .qa .a{color:var(--ink)}
+ul.limits{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+</style>
+<section>
+  <h2>可能的提問</h2>
+  <div class="qa">
+    <div><span class="q">這是新聞影響股價嗎？</span><span class="a">不是。順序是股價先動、新聞後到，原因我們無法判斷。</span></div>
+    <div><span class="q">為什麼要和對照窗比？</span><span class="a">這些股票平常就可能偏漲，要先扣掉平常的水準，才知道新聞之前有沒有特別多。</span></div>
+    <div><span class="q">新聞當天呢？</span><span class="a">當天的漲幅和一般沒提股價的新聞差不多，沒有額外的反應。</span></div>
+    <div><span class="q">所有新聞都這樣嗎？</span><span class="a">不是。「訂單」是當天才反應；營收、股東會之前和當天都沒有明顯變化。</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>限制</h2>
+  <ul class="limits">
+    <li>股價沒有還原除權息。</li>
+    <li>「大盤」是用全部個股當日漲跌的平均代替，不是加權指數。</li>
+    <li>這是探索性的分析，只檢查了三天這一種長度，也還沒有經過組內審查。</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>
