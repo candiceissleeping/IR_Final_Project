@@ -28,6 +28,8 @@
 
 ## 主要結果
 
+> **RQ3 的結論在標題篩選後有改變。** 下表是篩選前的結果。只計算描述該股當日股價的用語後，一般新聞和〈焦點股〉的差距從 1.16 縮小到 0.31，一般新聞本身和 2024 年沒有差別。用語強度和檢索的結論不變。詳見 [docs/headline_filter.md](docs/headline_filter.md)，書面報告採用篩選後的結果。
+
 | | 8 家媒體 | 只有鉅亨網 |
 |---|---:|---:|
 | 結果資料夾 | `out_latest/` | `out_checks/cnyes_fixed/` |
@@ -122,6 +124,7 @@
 | `03_lexicon_index.py` | 對照表、樣本外驗證、殺人指數與對照組、檢索和各種猜法的比較 |
 | `04_figures.py`、`05_compare_media.py` | 畫圖、比較各組結果 |
 | `07_apply_filter.py`、`08_filtered_results.py`、`data_filter/` | 標題篩選：只保留描述該股當日股價的用語，重算三個分析，見 [docs/headline_filter.md](docs/headline_filter.md) |
+| `report/` | 書面報告（Word 和 PDF），採用標題篩選後的結果 |
 | `data_prep/` | 從公開來源重做資料 zip，並和 zip 比較；一般重跑用不到 |
 | `hk_utils.py`、`pat.py` | 載入資料、遮蔽、斷詞、評估指標；PAT-tree 式關鍵詞擷取 |
 | `literature_review.md` | 文獻探討與參考文獻 |
