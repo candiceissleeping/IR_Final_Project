@@ -121,6 +121,7 @@
 | `02b_embed_pretrained.py` | 選用：用預訓練模型算句向量，讓 `02` 多比較一個模型。**還沒有人執行過** |
 | `03_lexicon_index.py` | 對照表、樣本外驗證、殺人指數與對照組、檢索和各種猜法的比較 |
 | `04_figures.py`、`05_compare_media.py` | 畫圖、比較各組結果 |
+| `07_apply_filter.py`、`08_filtered_results.py`、`data_filter/` | 標題篩選：只保留描述該股當日股價的用語，重算三個分析，見 [docs/headline_filter.md](docs/headline_filter.md) |
 | `data_prep/` | 從公開來源重做資料 zip，並和 zip 比較；一般重跑用不到 |
 | `hk_utils.py`、`pat.py` | 載入資料、遮蔽、斷詞、評估指標；PAT-tree 式關鍵詞擷取 |
 | `literature_review.md` | 文獻探討與參考文獻 |
@@ -309,6 +310,7 @@
 
 ## 更多細節
 
+- [標題篩選](docs/headline_filter.md)：用語是不是在描述該股當日股價、篩選前後的 RQ1–RQ3 對照
 - [方法修正](docs/method_fix.md)：每個問題的證據與修法、修正前後對照、只有鉅亨網的結果、還沒做的事
 - [最新版本的細節](docs/latest_version.md)：其他媒體的資料來源、處理差異、已知問題
 - [初始版本的詳細結果](docs/initial_version.md)：修正前的結果，只留作對照
