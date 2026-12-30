@@ -1,0 +1,30 @@
+{
+ "groups": 16,
+ "groups_oos": 16,
+ "spearman": 0.9588235294117649,
+ "same_sign": 1.0,
+ "terms_tested": 85,
+ "terms_differ": [],
+ "not_yet": [
+  {
+   "before": "新高",
+   "after": "不計入",
+   "n": 5
+  },
+  {
+   "before": "漲停",
+   "after": "觸及或逼近漲停",
+   "n": 27
+  },
+  {
+   "before": "漲停、跌停",
+   "after": "觸及或逼近漲停、跌停",
+   "n": 1
+  },
+  {
+   "before": "跌停",
+   "after": "不計入",
+   "n": 3
+  }
+ ]
+}
