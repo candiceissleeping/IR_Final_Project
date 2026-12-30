@@ -1,0 +1,35 @@
+{
+ "n_raw": {
+  "2025": 23843,
+  "2024": 21452
+ },
+ "n_filtered": {
+  "2025": 23685,
+  "2024": 21291
+ },
+ "rq1_raw": {
+  "terms_kept": 167,
+  "terms_sig": 166,
+  "terms_oos": 141,
+  "spearman": 0.9109377993405957,
+  "same_sign": 0.9858156028368794,
+  "median_abs_change": 0.5363659973514698
+ },
+ "rq1_raw_common_terms": {
+  "terms_kept": 167,
+  "terms_sig": 166,
+  "terms_oos": 101,
+  "spearman": 0.9326402539389274,
+  "same_sign": 1.0,
+  "median_abs_change": 0.4167789300662701
+ },
+ "rq1_filtered": {
+  "terms_kept": 125,
+  "terms_sig": 125,
+  "terms_oos": 101,
+  "spearman": 0.8966780534031995,
+  "same_sign": 1.0,
+  "median_abs_change": 0.5529576836492351
+ },
+ "rq2_selected": "BM25-RIW|bigram"
+}
