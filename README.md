@@ -29,6 +29,8 @@
 ## 主要結果
 
 > **RQ3 的結論在標題篩選後有改變。** 下表是篩選前的結果。只計算描述該股當日股價的用語後，一般新聞和〈焦點股〉的差距從 1.16 縮小到 0.31，一般新聞本身和 2024 年沒有差別。用語強度和檢索的結論不變。詳見 [docs/headline_filter.md](docs/headline_filter.md)，書面報告採用篩選後的結果。
+>
+> **把用語合併成 16 類後**，和〈焦點股〉的差距是 0.47，用語強度的等級相關是 0.96。詳見 [docs/merge_terms.md](docs/merge_terms.md)，書面報告還沒有改用這一版。
 
 | | 8 家媒體 | 只有鉅亨網 |
 |---|---:|---:|
@@ -124,6 +126,7 @@
 | `03_lexicon_index.py` | 對照表、樣本外驗證、殺人指數與對照組、檢索和各種猜法的比較 |
 | `04_figures.py`、`05_compare_media.py` | 畫圖、比較各組結果 |
 | `07_apply_filter.py`、`08_filtered_results.py`、`data_filter/` | 標題篩選：只保留描述該股當日股價的用語，重算三個分析，見 [docs/headline_filter.md](docs/headline_filter.md) |
+| `09_merged_terms.py`、`filter_utils.py` | 把意思相同的用語合併成 16 類再重算，見 [docs/merge_terms.md](docs/merge_terms.md)；`filter_utils.py` 是 08、09 的共用函式 |
 | `report/` | 書面報告（Word 和 PDF），採用標題篩選後的結果 |
 | `data_prep/` | 從公開來源重做資料 zip，並和 zip 比較；一般重跑用不到 |
 | `hk_utils.py`、`pat.py` | 載入資料、遮蔽、斷詞、評估指標；PAT-tree 式關鍵詞擷取 |
@@ -313,6 +316,7 @@
 
 ## 更多細節
 
+- [合併用語](docs/merge_terms.md)：16 類的分類規則、強度、合併前後的 RQ1–RQ3
 - [標題篩選](docs/headline_filter.md)：用語是不是在描述該股當日股價、篩選前後的 RQ1–RQ3 對照
 - [方法修正](docs/method_fix.md)：每個問題的證據與修法、修正前後對照、只有鉅亨網的結果、還沒做的事
 - [最新版本的細節](docs/latest_version.md)：其他媒體的資料來源、處理差異、已知問題

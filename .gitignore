@@ -19,3 +19,4 @@ out_*/**/*.npz
 multi-media-handoff/
 out_checks/other_media/
 data_prep/work/
+out_*/**/merge_review_titles.csv
